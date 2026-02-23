@@ -1,62 +1,50 @@
-import { MONTHS, EMAIL_CHART_DATA } from "../../data/dashboardData";
+import { EMAIL_DATA, MONTHS_EMAIL } from "../../data/dashboardData";
 
-const W = 700, H = 140, MAX_V = 6000;
-const toY = (v) => H - (v / MAX_V) * H;
-const toX = (i) => (i / (MONTHS.length - 1)) * W;
-
-const buildLinePath = (arr) =>
-  arr.map((v, i) => `${i === 0 ? "M" : "L"}${toX(i)},${toY(v)}`).join(" ");
-
-const buildAreaPath = (arr) =>
-  `${buildLinePath(arr)} L${W},${H} L0,${H} Z`;
+const W = 560, H = 120, MAX = 6000;
+const toX = i => 30 + (i / (MONTHS_EMAIL.length - 1)) * (W - 40);
+const toY = v => H - (v / MAX) * H;
+const line = arr => arr.map((v, i) => `${i === 0 ? "M" : "L"}${toX(i)},${toY(v)}`).join(" ");
+const area = arr => `${line(arr)} L${toX(MONTHS_EMAIL.length-1)},${H} L${toX(0)},${H} Z`;
 
 const SERIES = [
-  { key: "sent",     color: "#3b82f6", label: "Sent" },
-  { key: "received", color: "#22c55e", label: "Received" },
-  { key: "unsent",   color: "#f59e0b", label: "Unsent" },
+  { key: "sent",     label: "Sent",     color: "#3B82F6" },
+  { key: "received", label: "Received", color: "#22C55E" },
+  { key: "unsent",   label: "Unsent",   color: "#F59E0B" },
 ];
 
-/**
- * EmailAreaChart — stacked area/line chart for email volume over time.
- */
 export default function EmailAreaChart() {
   return (
     <div style={{ overflowX: "auto" }}>
-      <svg width="100%" viewBox={`0 0 ${W} ${H + 20}`} style={{ minWidth: 400 }}>
+      <svg width="100%" viewBox={`0 0 ${W} ${H + 28}`} style={{ minWidth: 400, display: "block" }}>
         <defs>
           {SERIES.map(({ key, color }) => (
-            <linearGradient key={key} id={`grad-${key}`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%"   stopColor={color} stopOpacity="0.3" />
-              <stop offset="100%" stopColor={color} stopOpacity="0"   />
+            <linearGradient key={key} id={`eg-${key}`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor={color} stopOpacity="0.25"/>
+              <stop offset="100%" stopColor={color} stopOpacity="0.02"/>
             </linearGradient>
           ))}
         </defs>
-
+        {/* Y grid */}
+        {[0, 1000, 2000, 3000, 4000, 5000, 6000].map(v => (
+          <line key={v} x1="30" y1={toY(v)} x2={W} y2={toY(v)} stroke="#F3F4F6" strokeWidth="1"/>
+        ))}
         {/* Areas */}
         {SERIES.map(({ key, color }) => (
-          <path key={`area-${key}`} d={buildAreaPath(EMAIL_CHART_DATA[key])} fill={`url(#grad-${key})`} />
+          <path key={`a-${key}`} d={area(EMAIL_DATA[key])} fill={`url(#eg-${key})`}/>
         ))}
-
         {/* Lines */}
         {SERIES.map(({ key, color }) => (
-          <path key={`line-${key}`} d={buildLinePath(EMAIL_CHART_DATA[key])} fill="none" stroke={color} strokeWidth="2" />
+          <path key={`l-${key}`} d={line(EMAIL_DATA[key])} fill="none" stroke={color} strokeWidth="1.8"/>
         ))}
-
-        {/* Month labels */}
-        {MONTHS.map((m, i) => (
-          <text key={m} x={toX(i)} y={H + 16} textAnchor="middle" fontSize="8" fill="#9ca3af">{m}</text>
+        {/* X labels */}
+        {MONTHS_EMAIL.map((m, i) => (
+          <text key={m} x={toX(i)} y={H + 16} textAnchor="middle" fontSize="8" fill="#9CA3AF">{m}</text>
+        ))}
+        {/* Y labels */}
+        {[0, 1000, 2000, 3000, 4000, 5000, 6000].map(v => (
+          <text key={`y-${v}`} x="26" y={toY(v) + 3} textAnchor="end" fontSize="7" fill="#D1D5DB">{v > 0 ? v/1000 + "k" : "0"}</text>
         ))}
       </svg>
-
-      {/* Legend */}
-      <div style={{ display:"flex", gap:16, fontSize:11, color:"#6b7280", marginTop:6 }}>
-        {SERIES.map(({ color, label }) => (
-          <span key={label} style={{ display:"flex", alignItems:"center", gap:4 }}>
-            <span style={{ display:"inline-block", width:10, height:10, background:color, borderRadius:2 }} />
-            {label}
-          </span>
-        ))}
-      </div>
     </div>
   );
 }
